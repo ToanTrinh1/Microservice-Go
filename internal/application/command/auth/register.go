@@ -14,6 +14,17 @@ import (
 var licenceKeyPattern = regexp.MustCompile(`^[A-Za-z0-9-]{6,128}$`)
 var phonePattern = regexp.MustCompile(`^\+?[0-9]{8,20}$`)
 
+func parseVerificationType(method string) (auth.VerificationType, bool) {
+	switch strings.ToUpper(strings.TrimSpace(method)) {
+	case "EMAIL":
+		return auth.VerificationTypeEmail, true
+	case "SMS":
+		return auth.VerificationTypeSMS, true
+	default:
+		return 0, false
+	}
+}
+
 // RegisterCommand handles user registration
 type RegisterCommand struct {
 	authService    *auth.Service
@@ -44,34 +55,21 @@ func (c *RegisterCommand) Execute(ctx context.Context, req *dto.RegisterRequest)
 		return auth.ErrLicenceKeyNotFound
 	}
 
-	// Determine verification type
-	verifyTypeValue := req.VerifyType
-	if verifyTypeValue == 0 {
-		verifyTypeValue = req.Method
-		if verifyTypeValue == 0 {
-			verifyTypeValue = int(auth.VerificationTypeEmail)
-		}
-	}
-
-	verifyType := auth.VerificationType(verifyTypeValue)
-	if !verifyType.IsValid() {
+	verifyType, ok := parseVerificationType(req.Method)
+	if !ok || !verifyType.IsValid() {
 		return shared.ErrInvalidArgument
 	}
 
-	// Resolve verification key based on method (email/sms) with legacy fallback.
-	verifyKey := strings.TrimSpace(req.VerifyKey)
+	// Resolve verification key based on method (email/sms).
+	verifyKey := ""
 	switch verifyType {
 	case auth.VerificationTypeSMS:
-		if verifyKey == "" {
-			verifyKey = strings.TrimSpace(req.PhoneNumber)
-		}
+		verifyKey = strings.TrimSpace(req.PhoneNumber)
 		if verifyKey == "" || !phonePattern.MatchString(verifyKey) {
 			return shared.ErrInvalidArgument
 		}
 	default:
-		if verifyKey == "" {
-			verifyKey = strings.TrimSpace(req.Email)
-		}
+		verifyKey = strings.TrimSpace(req.Email)
 		if verifyKey == "" {
 			return shared.ErrInvalidArgument
 		}
@@ -89,11 +87,8 @@ func (c *RegisterCommand) Execute(ctx context.Context, req *dto.RegisterRequest)
 		}
 	}
 
-	// Determine purpose
+	// Cloud-door purpose REGISTER maps to internal registration purpose.
 	purpose := auth.PurposeRegistration
-	if req.Purpose != "" {
-		purpose = auth.VerificationPurpose(req.Purpose)
-	}
 
 	// Initiate verification (generates OTP)
 	verification, err := c.authService.InitiateVerification(ctx, verifyKey, verifyType, purpose)

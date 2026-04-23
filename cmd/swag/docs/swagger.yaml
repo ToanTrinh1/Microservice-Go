@@ -1,8 +1,8 @@
-basePath: /api/v1
+basePath: /api
 definitions:
   github_com_gunk2_go-base_internal_application_dto.LoginRequest:
     properties:
-      account:
+      email:
         maxLength: 255
         type: string
       password:
@@ -10,39 +10,104 @@ definitions:
         minLength: 8
         type: string
     required:
-    - account
+    - email
     - password
     type: object
   github_com_gunk2_go-base_internal_application_dto.LoginResponse:
     properties:
       accessToken:
         type: string
-      accessTokenExpiresAt:
-        type: integer
       refreshToken:
         type: string
-      refreshTokenExpiresAt:
-        type: integer
-      userAccount:
+    type: object
+  github_com_gunk2_go-base_internal_application_dto.LogoutRequest:
+    properties:
+      refreshToken:
+        maxLength: 500
         type: string
-      userId:
-        type: integer
+    required:
+    - refreshToken
+    type: object
+  github_com_gunk2_go-base_internal_application_dto.RefreshTokenRequest:
+    properties:
+      refreshToken:
+        maxLength: 500
+        type: string
+    required:
+    - refreshToken
+    type: object
+  github_com_gunk2_go-base_internal_application_dto.RegisterFinalizeRequest:
+    properties:
+      email:
+        maxLength: 255
+        type: string
+      language:
+        enum:
+        - ja-JP
+        - en-US
+        type: string
+      licenceKey:
+        maxLength: 255
+        type: string
+      method:
+        enum:
+        - EMAIL
+        - SMS
+        type: string
+      name:
+        maxLength: 255
+        type: string
+      otpCode:
+        type: string
+      password:
+        type: string
+      phoneNumber:
+        maxLength: 30
+        type: string
+    required:
+    - email
+    - language
+    - licenceKey
+    - method
+    - name
+    - otpCode
+    - password
+    - phoneNumber
     type: object
   github_com_gunk2_go-base_internal_application_dto.RegisterRequest:
     properties:
-      verifyKey:
+      email:
         maxLength: 255
         type: string
-      verifyPurpose:
-        maxLength: 50
+      language:
+        enum:
+        - ja-JP
+        - en-US
         type: string
-      verifyType:
-        maximum: 2
-        minimum: 1
-        type: integer
+      licenceKey:
+        maxLength: 255
+        type: string
+      method:
+        enum:
+        - EMAIL
+        - SMS
+        type: string
+      name:
+        maxLength: 255
+        type: string
+      phoneNumber:
+        maxLength: 30
+        type: string
+      purpose:
+        enum:
+        - REGISTER
+        type: string
     required:
-    - verifyKey
-    - verifyType
+    - language
+    - licenceKey
+    - method
+    - name
+    - purpose
     type: object
   github_com_gunk2_go-base_internal_application_dto.SetPasswordRequest:
     properties:
@@ -61,6 +126,29 @@ definitions:
         type: string
       userId:
         type: integer
+    type: object
+  github_com_gunk2_go-base_internal_application_dto.TicketItemDetailResponse:
+    properties:
+      currentPrice:
+        type: integer
+      description:
+        type: string
+      isFlashSale:
+        type: boolean
+      priceFlash:
+        type: integer
+      priceOriginal:
+        type: integer
+      status:
+        type: string
+      stockAvailable:
+        type: integer
+      stockInitial:
+        type: integer
+      ticketItemId:
+        type: integer
+      ticketItemName:
+        type: string
     type: object
   github_com_gunk2_go-base_internal_application_dto.TicketItemResponse:
     properties:
@@ -184,6 +272,13 @@ paths:
       consumes:
       - application/json
       description: Invalidate user session
+      parameters:
+      - description: Logout request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_gunk2_go-base_internal_application_dto.LogoutRequest'
       produces:
       - application/json
       responses:
@@ -200,7 +295,89 @@ paths:
       summary: Logout user
       tags:
       - Auth
+  /auth/logout-all:
+    post:
+      consumes:
+      - application/json
+      description: Invalidate all user sessions
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+      security:
+      - BearerAuth: []
+      summary: Logout all devices
+      tags:
+      - Auth
+  /auth/refresh-token:
+    post:
+      consumes:
+      - application/json
+      description: Refresh access and refresh tokens
+      parameters:
+      - description: Refresh token request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_gunk2_go-base_internal_application_dto.RefreshTokenRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_gunk2_go-base_internal_application_dto.LoginResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+      summary: Refresh token
+      tags:
+      - Auth
   /auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Verify OTP and create user account
+      parameters:
+      - description: Registration finalize request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_gunk2_go-base_internal_application_dto.RegisterFinalizeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+      summary: Finalize registration
+      tags:
+      - Auth
+  /auth/register-otp:
     post:
       consumes:
       - application/json
@@ -332,6 +509,40 @@ paths:
           schema:
             $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
       summary: Get ticket by ID
+      tags:
+      - Ticket
+  /tickets/{id}/detail:
+    get:
+      consumes:
+      - application/json
+      description: Get detailed ticket information including price and sale period
+      parameters:
+      - description: Ticket ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_gunk2_go-base_internal_application_dto.TicketItemDetailResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+      summary: Get ticket detail by ID
       tags:
       - Ticket
   /user/profile:

@@ -14,11 +14,13 @@ import (
 
 // AuthController handles authentication HTTP requests
 type AuthController struct {
-	registerCommand    *auth.RegisterCommand
-	loginCommand       *auth.LoginCommand
-	verifyOTPCommand   *auth.VerifyOTPCommand
-	setPasswordCommand *auth.SetPasswordCommand
-	logoutCommand      *auth.LogoutCommand
+	registerCommand     *auth.RegisterCommand
+	loginCommand        *auth.LoginCommand
+	verifyOTPCommand    *auth.VerifyOTPCommand
+	setPasswordCommand  *auth.SetPasswordCommand
+	logoutCommand       *auth.LogoutCommand
+	logoutAllCommand    *auth.LogoutAllCommand
+	refreshTokenCommand *auth.RefreshTokenCommand
 }
 
 // NewAuthController creates a new auth controller
@@ -28,13 +30,17 @@ func NewAuthController(
 	verifyOTPCommand *auth.VerifyOTPCommand,
 	setPasswordCommand *auth.SetPasswordCommand,
 	logoutCommand *auth.LogoutCommand,
+	logoutAllCommand *auth.LogoutAllCommand,
+	refreshTokenCommand *auth.RefreshTokenCommand,
 ) *AuthController {
 	return &AuthController{
-		registerCommand:    registerCommand,
-		loginCommand:       loginCommand,
-		verifyOTPCommand:   verifyOTPCommand,
-		setPasswordCommand: setPasswordCommand,
-		logoutCommand:      logoutCommand,
+		registerCommand:     registerCommand,
+		loginCommand:        loginCommand,
+		verifyOTPCommand:    verifyOTPCommand,
+		setPasswordCommand:  setPasswordCommand,
+		logoutCommand:       logoutCommand,
+		logoutAllCommand:    logoutAllCommand,
+		refreshTokenCommand: refreshTokenCommand,
 	}
 }
 
@@ -56,18 +62,15 @@ func (c *AuthController) RegisterOTP(ctx *gin.Context) {
 		return
 	}
 
-	method := req.Method
-	if method == 0 {
-		method = 1
-	}
-	if method == 2 {
-		if strings.TrimSpace(req.PhoneNumber) == "" && strings.TrimSpace(req.VerifyKey) == "" {
-			response.ErrorResponse(ctx, http.StatusBadRequest, "phoneNumber or verifyKey is required for SMS method")
+	method := strings.ToUpper(strings.TrimSpace(req.Method))
+	if method == "SMS" {
+		if strings.TrimSpace(req.PhoneNumber) == "" {
+			response.ErrorResponse(ctx, http.StatusBadRequest, "phoneNumber is required for SMS method")
 			return
 		}
 	} else {
-		if strings.TrimSpace(req.Email) == "" && strings.TrimSpace(req.VerifyKey) == "" {
-			response.ErrorResponse(ctx, http.StatusBadRequest, "email or verifyKey is required for EMAIL method")
+		if strings.TrimSpace(req.Email) == "" {
+			response.ErrorResponse(ctx, http.StatusBadRequest, "email is required for EMAIL method")
 			return
 		}
 	}
@@ -103,41 +106,23 @@ func (c *AuthController) Register(ctx *gin.Context) {
 		response.HandleDomainError(ctx, domainauth.ErrLicenceNotIssued)
 		return
 	}
-	if len(strings.TrimSpace(req.LicenceKey)) < 6 {
-		response.HandleDomainError(ctx, domainauth.ErrLicenceKeyNotFound)
+	method := strings.ToUpper(strings.TrimSpace(req.Method))
+	if method == "SMS" && strings.TrimSpace(req.PhoneNumber) == "" {
+		response.ErrorResponse(ctx, http.StatusBadRequest, "phoneNumber is required for SMS method")
 		return
 	}
-
-	method := req.Method
-	if method == 0 {
-		method = 1
-	}
-
-	verifyKey := strings.TrimSpace(req.VerifyKey)
-	if verifyKey == "" {
-		if method == 2 {
-			verifyKey = strings.TrimSpace(req.PhoneNumber)
-		} else {
-			verifyKey = strings.TrimSpace(req.Email)
-		}
-	}
-	if verifyKey == "" {
-		response.ErrorResponse(ctx, http.StatusBadRequest, "verifyKey/email/phoneNumber is required")
+	if method == "EMAIL" && strings.TrimSpace(req.Email) == "" {
+		response.ErrorResponse(ctx, http.StatusBadRequest, "email is required for EMAIL method")
 		return
 	}
-
-	verifyCode := strings.TrimSpace(req.VerifyCode)
-	if verifyCode == "" {
-		verifyCode = strings.TrimSpace(req.OtpCode)
-	}
-	if verifyCode == "" {
-		response.ErrorResponse(ctx, http.StatusBadRequest, "verifyCode/otpCode is required")
-		return
+	verifyKey := strings.TrimSpace(req.Email)
+	if method == "SMS" {
+		verifyKey = strings.TrimSpace(req.PhoneNumber)
 	}
 
 	verifyRes, err := c.verifyOTPCommand.Execute(ctx.Request.Context(), &dto.VerifyOTPRequest{
 		Email: verifyKey,
-		Code:  verifyCode,
+		Code:  strings.TrimSpace(req.OtpCode),
 	})
 	if err != nil {
 		response.HandleDomainError(ctx, err)
@@ -245,10 +230,17 @@ func (c *AuthController) SetPassword(ctx *gin.Context) {
 // @Accept json
 // @Produce json
 // @Security BearerAuth
+// @Param request body dto.LogoutRequest true "Logout request"
 // @Success 200 {object} response.ResponseData
 // @Failure 401 {object} response.ResponseData
 // @Router /auth/logout [post]
 func (c *AuthController) Logout(ctx *gin.Context) {
+	var req dto.LogoutRequest
+	if err := validator.BindJSON(ctx, &req); err != nil {
+		response.ValidationErrorResponse(ctx, *err)
+		return
+	}
+
 	// Get raw token from middleware context (set by AuthMiddleware)
 	token, _ := ctx.Get("rawToken")
 	tokenStr, _ := token.(string)
@@ -257,7 +249,71 @@ func (c *AuthController) Logout(ctx *gin.Context) {
 		return
 	}
 
+	// Revoke current access token.
 	result, err := c.logoutCommand.Execute(ctx.Request.Context(), tokenStr)
+	if err != nil {
+		response.HandleDomainError(ctx, err)
+		return
+	}
+	// Revoke provided refresh token to mirror cloud-door logout behavior.
+	if _, err := c.logoutCommand.Execute(ctx.Request.Context(), strings.TrimSpace(req.RefreshToken)); err != nil {
+		response.HandleDomainError(ctx, err)
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, result)
+}
+
+// LogoutAll handles logout from all devices.
+// @Summary Logout all devices
+// @Description Invalidate all user sessions
+// @Tags Auth
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Router /auth/logout-all [post]
+func (c *AuthController) LogoutAll(ctx *gin.Context) {
+	userID, exists := ctx.Get("userID")
+	if !exists {
+		response.ErrorResponse(ctx, http.StatusUnauthorized, "Unauthorized")
+		return
+	}
+	uid, ok := userID.(int64)
+	if !ok {
+		response.ErrorResponse(ctx, http.StatusUnauthorized, "Unauthorized")
+		return
+	}
+
+	result, err := c.logoutAllCommand.Execute(ctx.Request.Context(), uid)
+	if err != nil {
+		response.HandleDomainError(ctx, err)
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, result)
+}
+
+// RefreshToken handles refresh token exchange.
+// @Summary Refresh token
+// @Description Refresh access and refresh tokens
+// @Tags Auth
+// @Accept json
+// @Produce json
+// @Param request body dto.RefreshTokenRequest true "Refresh token request"
+// @Success 200 {object} response.ResponseData{data=dto.LoginResponse}
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Router /auth/refresh-token [post]
+func (c *AuthController) RefreshToken(ctx *gin.Context) {
+	var req dto.RefreshTokenRequest
+	if err := validator.BindJSON(ctx, &req); err != nil {
+		response.ValidationErrorResponse(ctx, *err)
+		return
+	}
+
+	result, err := c.refreshTokenCommand.Execute(ctx.Request.Context(), &req)
 	if err != nil {
 		response.HandleDomainError(ctx, err)
 		return

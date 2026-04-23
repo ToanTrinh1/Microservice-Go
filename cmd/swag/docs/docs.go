@@ -100,6 +100,17 @@ const docTemplate = `{
                     "Auth"
                 ],
                 "summary": "Logout user",
+                "parameters": [
+                    {
+                        "description": "Logout request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gunk2_go-base_internal_application_dto.LogoutRequest"
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -116,7 +127,139 @@ const docTemplate = `{
                 }
             }
         },
+        "/auth/logout-all": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Invalidate all user sessions",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Logout all devices",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/refresh-token": {
+            "post": {
+                "description": "Refresh access and refresh tokens",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Refresh token",
+                "parameters": [
+                    {
+                        "description": "Refresh token request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gunk2_go-base_internal_application_dto.RefreshTokenRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_gunk2_go-base_internal_application_dto.LoginResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/register": {
+            "post": {
+                "description": "Verify OTP and create user account",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Finalize registration",
+                "parameters": [
+                    {
+                        "description": "Registration finalize request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gunk2_go-base_internal_application_dto.RegisterFinalizeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/register-otp": {
             "post": {
                 "description": "Register a new user with email verification",
                 "consumes": [
@@ -334,6 +477,62 @@ const docTemplate = `{
                 }
             }
         },
+        "/tickets/{id}/detail": {
+            "get": {
+                "description": "Get detailed ticket information including price and sale period",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Ticket"
+                ],
+                "summary": "Get ticket detail by ID",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Ticket ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/github_com_gunk2_go-base_internal_application_dto.TicketItemDetailResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/user/profile": {
             "get": {
                 "security": [
@@ -508,11 +707,11 @@ const docTemplate = `{
         "github_com_gunk2_go-base_internal_application_dto.LoginRequest": {
             "type": "object",
             "required": [
-                "account",
+                "email",
                 "password"
             ],
             "properties": {
-                "account": {
+                "email": {
                     "type": "string",
                     "maxLength": 255
                 },
@@ -529,42 +728,131 @@ const docTemplate = `{
                 "accessToken": {
                     "type": "string"
                 },
-                "accessTokenExpiresAt": {
-                    "type": "integer"
-                },
                 "refreshToken": {
                     "type": "string"
+                }
+            }
+        },
+        "github_com_gunk2_go-base_internal_application_dto.LogoutRequest": {
+            "type": "object",
+            "required": [
+                "refreshToken"
+            ],
+            "properties": {
+                "refreshToken": {
+                    "type": "string",
+                    "maxLength": 500
+                }
+            }
+        },
+        "github_com_gunk2_go-base_internal_application_dto.RefreshTokenRequest": {
+            "type": "object",
+            "required": [
+                "refreshToken"
+            ],
+            "properties": {
+                "refreshToken": {
+                    "type": "string",
+                    "maxLength": 500
+                }
+            }
+        },
+        "github_com_gunk2_go-base_internal_application_dto.RegisterFinalizeRequest": {
+            "type": "object",
+            "required": [
+                "email",
+                "language",
+                "licenceKey",
+                "method",
+                "name",
+                "otpCode",
+                "password",
+                "phoneNumber"
+            ],
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "maxLength": 255
                 },
-                "refreshTokenExpiresAt": {
-                    "type": "integer"
+                "language": {
+                    "type": "string",
+                    "enum": [
+                        "ja-JP",
+                        "en-US"
+                    ]
                 },
-                "userAccount": {
+                "licenceKey": {
+                    "type": "string",
+                    "maxLength": 255
+                },
+                "method": {
+                    "type": "string",
+                    "enum": [
+                        "EMAIL",
+                        "SMS"
+                    ]
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 255
+                },
+                "otpCode": {
                     "type": "string"
                 },
-                "userId": {
-                    "type": "integer"
+                "password": {
+                    "type": "string"
+                },
+                "phoneNumber": {
+                    "type": "string",
+                    "maxLength": 30
                 }
             }
         },
         "github_com_gunk2_go-base_internal_application_dto.RegisterRequest": {
             "type": "object",
             "required": [
-                "verifyKey",
-                "verifyType"
+                "language",
+                "licenceKey",
+                "method",
+                "name",
+                "purpose"
             ],
             "properties": {
-                "verifyKey": {
+                "email": {
                     "type": "string",
                     "maxLength": 255
                 },
-                "verifyPurpose": {
+                "language": {
                     "type": "string",
-                    "maxLength": 50
+                    "enum": [
+                        "ja-JP",
+                        "en-US"
+                    ]
                 },
-                "verifyType": {
-                    "type": "integer",
-                    "maximum": 2,
-                    "minimum": 1
+                "licenceKey": {
+                    "type": "string",
+                    "maxLength": 255
+                },
+                "method": {
+                    "type": "string",
+                    "enum": [
+                        "EMAIL",
+                        "SMS"
+                    ]
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 255
+                },
+                "phoneNumber": {
+                    "type": "string",
+                    "maxLength": 30
+                },
+                "purpose": {
+                    "type": "string",
+                    "enum": [
+                        "REGISTER"
+                    ]
                 }
             }
         },
@@ -592,6 +880,41 @@ const docTemplate = `{
                 },
                 "userId": {
                     "type": "integer"
+                }
+            }
+        },
+        "github_com_gunk2_go-base_internal_application_dto.TicketItemDetailResponse": {
+            "type": "object",
+            "properties": {
+                "currentPrice": {
+                    "type": "integer"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "isFlashSale": {
+                    "type": "boolean"
+                },
+                "priceFlash": {
+                    "type": "integer"
+                },
+                "priceOriginal": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "stockAvailable": {
+                    "type": "integer"
+                },
+                "stockInitial": {
+                    "type": "integer"
+                },
+                "ticketItemId": {
+                    "type": "integer"
+                },
+                "ticketItemName": {
+                    "type": "string"
                 }
             }
         },
@@ -712,7 +1035,7 @@ const docTemplate = `{
 var SwaggerInfo = &swag.Spec{
 	Version:          "1.0.0",
 	Host:             "localhost:8002",
-	BasePath:         "/api/v1",
+	BasePath:         "/api",
 	Schemes:          []string{},
 	Title:            "Swagger go-base API",
 	Description:      "This is a sample server celler server.",

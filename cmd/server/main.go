@@ -35,7 +35,7 @@ func ping(c *gin.Context) {
 // @license.url   http://www.apache.org/licenses/LICENSE-2.0.html
 
 // @host      localhost:8002
-// @BasePath  /api/v1
+// @BasePath  /api
 
 // @securityDefinitions.apikey BearerAuth
 // @in header

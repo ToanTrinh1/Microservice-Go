@@ -12,9 +12,9 @@ import (
 	"github.com/dgraph-io/ristretto/v2"
 	"github.com/gin-gonic/gin"
 	"github.com/gunk2/go-base/internal/application"
-	appmiddleware "github.com/gunk2/go-base/internal/application/middleware"
 	"github.com/gunk2/go-base/internal/application/command/auth"
 	usercommand "github.com/gunk2/go-base/internal/application/command/user"
+	appmiddleware "github.com/gunk2/go-base/internal/application/middleware"
 	ticketquery "github.com/gunk2/go-base/internal/application/query/ticket"
 	userquery "github.com/gunk2/go-base/internal/application/query/user"
 	"github.com/gunk2/go-base/internal/database"
@@ -92,6 +92,8 @@ func InitDDDContainer(
 	verifyOTPCommand := auth.NewVerifyOTPCommand(authService, transactionalOutbox)
 	setPasswordCommand := auth.NewSetPasswordCommand(authService, userService, transactionalOutbox)
 	logoutCommand := auth.NewLogoutCommand(authService)
+	logoutAllCommand := auth.NewLogoutAllCommand(authService)
+	refreshTokenCommand := auth.NewRefreshTokenCommand(authService)
 	updateProfileCommand := usercommand.NewUpdateProfileCommand(userService, transactionalOutbox)
 
 	// Application query handlers
@@ -100,7 +102,7 @@ func InitDDDContainer(
 	getTicketItemDetailQuery := ticketquery.NewGetTicketItemDetailQuery(ticketService)
 
 	// Interface layer
-	authController := controller.NewAuthController(registerCommand, loginCommand, verifyOTPCommand, setPasswordCommand, logoutCommand)
+	authController := controller.NewAuthController(registerCommand, loginCommand, verifyOTPCommand, setPasswordCommand, logoutCommand, logoutAllCommand, refreshTokenCommand)
 	userController := controller.NewUserController(getCurrentUserQuery, updateProfileCommand)
 	ticketController := controller.NewTicketController(getTicketItemQuery, getTicketItemDetailQuery)
 	authMiddleware := middleware.NewAuthMiddleware(tokenManager)

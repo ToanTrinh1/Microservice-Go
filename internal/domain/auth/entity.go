@@ -15,21 +15,21 @@ func NewVerificationID(value int64) VerificationID {
 	return VerificationID{value: value}
 }
 
-func (id VerificationID) Value() int64 { return id.value }
+func (id VerificationID) Value() int64  { return id.value }
 func (id VerificationID) IsEmpty() bool { return id.value == 0 }
 
 // Verification aggregate for OTP verification flow
 type Verification struct {
 	shared.AggregateRoot
 
-	id          VerificationID
-	key         VerificationKey
-	otp         OTP
-	purpose     VerificationPurpose
-	isVerified  bool
-	isDeleted   bool
-	createdAt   time.Time
-	verifiedAt  time.Time
+	id         VerificationID
+	key        VerificationKey
+	otp        OTP
+	purpose    VerificationPurpose
+	isVerified bool
+	isDeleted  bool
+	createdAt  time.Time
+	verifiedAt time.Time
 }
 
 // NewVerification creates a new verification request.
@@ -79,14 +79,14 @@ func ReconstituteVerification(
 }
 
 // Getters
-func (v *Verification) ID() VerificationID        { return v.id }
-func (v *Verification) Key() VerificationKey      { return v.key }
-func (v *Verification) OTP() OTP                  { return v.otp }
+func (v *Verification) ID() VerificationID           { return v.id }
+func (v *Verification) Key() VerificationKey         { return v.key }
+func (v *Verification) OTP() OTP                     { return v.otp }
 func (v *Verification) Purpose() VerificationPurpose { return v.purpose }
-func (v *Verification) IsVerified() bool          { return v.isVerified }
-func (v *Verification) IsDeleted() bool           { return v.isDeleted }
-func (v *Verification) CreatedAt() time.Time      { return v.createdAt }
-func (v *Verification) VerifiedAt() time.Time     { return v.verifiedAt }
+func (v *Verification) IsVerified() bool             { return v.isVerified }
+func (v *Verification) IsDeleted() bool              { return v.isDeleted }
+func (v *Verification) CreatedAt() time.Time         { return v.createdAt }
+func (v *Verification) VerifiedAt() time.Time        { return v.verifiedAt }
 
 // Verify verifies the OTP code
 func (v *Verification) Verify(code string) error {
@@ -123,11 +123,11 @@ func (v *Verification) CanCreateUser() bool {
 type Session struct {
 	shared.AggregateRoot
 
-	userID     int64
-	tokenPair  TokenPair
-	isActive   bool
-	createdAt  time.Time
-	expiresAt  time.Time
+	userID    int64
+	tokenPair TokenPair
+	isActive  bool
+	createdAt time.Time
+	expiresAt time.Time
 }
 
 // NewSession creates a new session
@@ -141,9 +141,9 @@ func NewSession(userID int64, tokenPair TokenPair) *Session {
 	}
 }
 
-func (s *Session) UserID() int64       { return s.userID }
+func (s *Session) UserID() int64        { return s.userID }
 func (s *Session) TokenPair() TokenPair { return s.tokenPair }
-func (s *Session) IsActive() bool      { return s.isActive }
+func (s *Session) IsActive() bool       { return s.isActive }
 func (s *Session) CreatedAt() time.Time { return s.createdAt }
 func (s *Session) ExpiresAt() time.Time { return s.expiresAt }
 

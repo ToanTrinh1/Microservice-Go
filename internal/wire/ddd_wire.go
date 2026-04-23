@@ -10,9 +10,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/wire"
 	"github.com/gunk2/go-base/internal/application"
-	appmiddleware "github.com/gunk2/go-base/internal/application/middleware"
 	"github.com/gunk2/go-base/internal/application/command/auth"
 	usercommand "github.com/gunk2/go-base/internal/application/command/user"
+	appmiddleware "github.com/gunk2/go-base/internal/application/middleware"
 	ticketquery "github.com/gunk2/go-base/internal/application/query/ticket"
 	userquery "github.com/gunk2/go-base/internal/application/query/user"
 	"github.com/gunk2/go-base/internal/database"
@@ -111,6 +111,8 @@ var commandHandlerSet = wire.NewSet(
 	auth.NewVerifyOTPCommand,
 	auth.NewSetPasswordCommand,
 	auth.NewLogoutCommand,
+	auth.NewLogoutAllCommand,
+	auth.NewRefreshTokenCommand,
 	usercommand.NewUpdateProfileCommand,
 )
 
