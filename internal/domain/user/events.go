@@ -12,7 +12,6 @@ const (
 	EventUserCreated         = "user.created"
 	EventUserLoggedIn        = "user.logged_in"
 	EventUserLoggedOut       = "user.logged_out"
-	EventUserProfileUpdated  = "user.profile_updated"
 	EventUserPasswordChanged = "user.password_changed"
 	EventUserActivated       = "user.activated"
 	EventUserLocked          = "user.locked"
@@ -74,28 +73,6 @@ func NewUserLoggedOutEvent(user *User) *UserLoggedOutEvent {
 			nil,
 		),
 		UserID: user.ID().Value(),
-	}
-}
-
-// UserProfileUpdatedEvent is raised when profile is updated
-type UserProfileUpdatedEvent struct {
-	shared.BaseEvent
-	UserID   int64  `json:"userId"`
-	Nickname string `json:"nickname"`
-	Avatar   string `json:"avatar"`
-}
-
-func NewUserProfileUpdatedEvent(user *User) *UserProfileUpdatedEvent {
-	return &UserProfileUpdatedEvent{
-		BaseEvent: shared.NewBaseEvent(
-			EventUserProfileUpdated,
-			fmt.Sprintf("%d", user.ID().Value()),
-			AggregateType,
-			nil,
-		),
-		UserID:   user.ID().Value(),
-		Nickname: user.Nickname().Value(),
-		Avatar:   user.Avatar().URL(),
 	}
 }
 

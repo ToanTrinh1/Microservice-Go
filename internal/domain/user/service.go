@@ -92,32 +92,6 @@ func (s *Service) AuthenticateUser(ctx context.Context, email Email, rawPassword
 	return user, nil
 }
 
-// UpdateUserProfile updates user profile
-func (s *Service) UpdateUserProfile(ctx context.Context, id UserID, nickname Nickname, avatar Avatar) (*User, error) {
-	user, err := s.repo.FindByID(ctx, id)
-	if err != nil {
-		return nil, ErrUserNotFound
-	}
-
-	user.UpdateProfile(nickname, avatar)
-
-	if err := s.repo.UpdateProfile(ctx, id, nickname, avatar); err != nil {
-		return nil, err
-	}
-
-	return user, nil
-}
-
-// GetUserByID retrieves user by ID
-func (s *Service) GetUserByID(ctx context.Context, id UserID) (*User, error) {
-	return s.repo.FindByID(ctx, id)
-}
-
-// GetUserByEmail retrieves user by email
-func (s *Service) GetUserByEmail(ctx context.Context, email Email) (*User, error) {
-	return s.repo.FindByEmail(ctx, email)
-}
-
 // ChangePassword changes user password
 func (s *Service) ChangePassword(ctx context.Context, id UserID, rawPassword string) (*User, error) {
 	// Validate password strength

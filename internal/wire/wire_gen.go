@@ -9,19 +9,13 @@ package wire
 import (
 	"database/sql"
 
-	"github.com/dgraph-io/ristretto/v2"
 	"github.com/gin-gonic/gin"
 	"github.com/gunk2/go-base/internal/application"
 	"github.com/gunk2/go-base/internal/application/command/auth"
-	usercommand "github.com/gunk2/go-base/internal/application/command/user"
 	appmiddleware "github.com/gunk2/go-base/internal/application/middleware"
-	ticketquery "github.com/gunk2/go-base/internal/application/query/ticket"
-	userquery "github.com/gunk2/go-base/internal/application/query/user"
 	"github.com/gunk2/go-base/internal/database"
 	authdomain "github.com/gunk2/go-base/internal/domain/auth"
-	ticketdomain "github.com/gunk2/go-base/internal/domain/ticket"
 	userdomain "github.com/gunk2/go-base/internal/domain/user"
-	"github.com/gunk2/go-base/internal/infrastructure/cache"
 	"github.com/gunk2/go-base/internal/infrastructure/outbox"
 	"github.com/gunk2/go-base/internal/infrastructure/persistence/postgres"
 	redisstore "github.com/gunk2/go-base/internal/infrastructure/persistence/redis"
@@ -60,10 +54,7 @@ func InitDDDContainer(
 	// Infrastructure layer
 	userRepository := postgres.NewUserRepository(db)
 	verificationRepository := postgres.NewVerificationRepository(db)
-	ticketRepository := postgres.NewTicketRepository(db)
 	otpStore := redisstore.NewOTPStore(redisClient)
-	localCache := provideLocalCache()
-	ticketCache := cache.NewTicketCache(redisClient, localCache, log)
 	tokenManager := security.NewJWTTokenManager(config.JWTSecret, config.JWTRefreshSecret, redisClient)
 	hashService := security.NewHashService()
 	passwordHasher := security.NewPasswordHasher()
@@ -84,7 +75,6 @@ func InitDDDContainer(
 	// Domain services
 	userService := userdomain.NewService(userRepository, passwordHasher)
 	authService := authdomain.NewService(verificationRepository, otpStore, tokenManager, hashService)
-	ticketService := ticketdomain.NewService(ticketRepository, ticketCache)
 
 	// Application command handlers
 	registerCommand := auth.NewRegisterCommand(authService, userRepository, transactionalOutbox)
@@ -94,19 +84,11 @@ func InitDDDContainer(
 	logoutCommand := auth.NewLogoutCommand(authService)
 	logoutAllCommand := auth.NewLogoutAllCommand(authService)
 	refreshTokenCommand := auth.NewRefreshTokenCommand(authService)
-	updateProfileCommand := usercommand.NewUpdateProfileCommand(userService, transactionalOutbox)
-
-	// Application query handlers
-	getCurrentUserQuery := userquery.NewGetCurrentUserQuery(userService)
-	getTicketItemQuery := ticketquery.NewGetTicketItemQuery(ticketService)
-	getTicketItemDetailQuery := ticketquery.NewGetTicketItemDetailQuery(ticketService)
 
 	// Interface layer
 	authController := controller.NewAuthController(registerCommand, loginCommand, verifyOTPCommand, setPasswordCommand, logoutCommand, logoutAllCommand, refreshTokenCommand)
-	userController := controller.NewUserController(getCurrentUserQuery, updateProfileCommand)
-	ticketController := controller.NewTicketController(getTicketItemQuery, getTicketItemDetailQuery)
 	authMiddleware := middleware.NewAuthMiddleware(tokenManager)
-	appRouter := router.NewRouter(engine, authController, userController, ticketController, authMiddleware)
+	appRouter := router.NewRouter(engine, authController, authMiddleware)
 
 	return &DDDContainer{
 		Router:          appRouter,
@@ -115,15 +97,3 @@ func InitDDDContainer(
 	}, nil
 }
 
-// provideLocalCache creates a local Ristretto cache for ticket items
-func provideLocalCache() *ristretto.Cache[string, any] {
-	c, err := ristretto.NewCache(&ristretto.Config[string, any]{
-		NumCounters: 1e5,     // 100K counters for 10K items
-		MaxCost:     1 << 26, // 64MB max cache size
-		BufferItems: 64,      // 64 buffer items for write coalescing
-	})
-	if err != nil {
-		panic("failed to create local cache: " + err.Error())
-	}
-	return c
-}

@@ -130,17 +130,6 @@ func (r *UserRepository) UpdatePassword(ctx context.Context, id user.UserID, pas
 	return q.UpdateUserPasswordById(ctx, params)
 }
 
-// UpdateProfile updates user profile fields
-func (r *UserRepository) UpdateProfile(ctx context.Context, id user.UserID, nickname user.Nickname, avatar user.Avatar) error {
-	q := r.queriesFromContext(ctx)
-	params := database.UpdateUserProfileParams{
-		UserID:       id.Value(),
-		UserNickname: nickname.Value(),
-		UserAvatar:   avatar.URL(),
-	}
-	return q.UpdateUserProfile(ctx, params)
-}
-
 // NextID generates a new unique user ID from DB sequence
 func (r *UserRepository) NextID(ctx context.Context) (user.UserID, error) {
 	q := r.queriesFromContext(ctx)

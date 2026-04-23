@@ -1,7 +1,6 @@
 package user
 
 import (
-	"fmt"
 	"time"
 
 	"github.com/gunk2/go-base/internal/domain/shared"
@@ -112,14 +111,6 @@ func (u *User) RecordLogout() {
 	u.AddEvent(NewUserLoggedOutEvent(u))
 }
 
-// UpdateProfile updates user profile information
-func (u *User) UpdateProfile(nickname Nickname, avatar Avatar) {
-	u.nickname = nickname
-	u.avatar = avatar
-	u.updatedAt = time.Now().UTC()
-	u.AddEvent(NewUserProfileUpdatedEvent(u))
-}
-
 // UpdatePassword changes the user's password
 func (u *User) UpdatePassword(password Password) {
 	u.password = password
@@ -151,14 +142,6 @@ func (u *User) Unlock() {
 		u.state = UserStateActivated
 		u.updatedAt = time.Now().UTC()
 		u.AddEvent(NewUserUnlockedEvent(u))
-	}
-}
-
-// SetDefaultNickname sets a default nickname if not provided
-func (u *User) SetDefaultNickname() {
-	if u.nickname.IsEmpty() {
-		nickname, _ := NewNickname(fmt.Sprintf("user_%d", u.id.Value()))
-		u.nickname = nickname
 	}
 }
 

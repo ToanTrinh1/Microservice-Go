@@ -43,8 +43,7 @@ func main() {
 		log.Fatal("Failed to create gRPC server", zap.Error(err))
 	}
 
-	// Register your gRPC services here
-	// Example: ticketpb.RegisterTicketServiceServer(server.GRPCServer(), ticketService)
+	// Register your gRPC services here.
 
 	errChan := make(chan error, 1)
 	go func() {

@@ -6,21 +6,15 @@ package wire
 import (
 	"database/sql"
 
-	"github.com/dgraph-io/ristretto/v2"
 	"github.com/gin-gonic/gin"
 	"github.com/google/wire"
 	"github.com/gunk2/go-base/internal/application"
 	"github.com/gunk2/go-base/internal/application/command/auth"
-	usercommand "github.com/gunk2/go-base/internal/application/command/user"
 	appmiddleware "github.com/gunk2/go-base/internal/application/middleware"
-	ticketquery "github.com/gunk2/go-base/internal/application/query/ticket"
-	userquery "github.com/gunk2/go-base/internal/application/query/user"
 	"github.com/gunk2/go-base/internal/database"
 	authdomain "github.com/gunk2/go-base/internal/domain/auth"
 	"github.com/gunk2/go-base/internal/domain/shared"
-	ticketdomain "github.com/gunk2/go-base/internal/domain/ticket"
 	userdomain "github.com/gunk2/go-base/internal/domain/user"
-	"github.com/gunk2/go-base/internal/infrastructure/cache"
 	"github.com/gunk2/go-base/internal/infrastructure/outbox"
 	"github.com/gunk2/go-base/internal/infrastructure/persistence/postgres"
 	redisstore "github.com/gunk2/go-base/internal/infrastructure/persistence/redis"
@@ -59,19 +53,9 @@ var infrastructureSet = wire.NewSet(
 	postgres.NewVerificationRepository,
 	wire.Bind(new(authdomain.VerificationRepository), new(*postgres.VerificationRepository)),
 
-	postgres.NewTicketRepository,
-	wire.Bind(new(ticketdomain.Repository), new(*postgres.TicketRepository)),
-
 	// Redis stores
 	redisstore.NewOTPStore,
 	wire.Bind(new(authdomain.OTPStore), new(*redisstore.OTPStore)),
-
-	// Local cache (Ristretto)
-	provideLocalCache,
-
-	// Cache
-	cache.NewTicketCache,
-	wire.Bind(new(ticketdomain.CacheRepository), new(*cache.TicketCache)),
 
 	// Security
 	provideTokenManager,
@@ -101,7 +85,6 @@ var infrastructureSet = wire.NewSet(
 var domainServiceSet = wire.NewSet(
 	userdomain.NewService,
 	authdomain.NewService,
-	ticketdomain.NewService,
 )
 
 // Application command handlers
@@ -113,21 +96,11 @@ var commandHandlerSet = wire.NewSet(
 	auth.NewLogoutCommand,
 	auth.NewLogoutAllCommand,
 	auth.NewRefreshTokenCommand,
-	usercommand.NewUpdateProfileCommand,
-)
-
-// Application query handlers
-var queryHandlerSet = wire.NewSet(
-	userquery.NewGetCurrentUserQuery,
-	ticketquery.NewGetTicketItemQuery,
-	ticketquery.NewGetTicketItemDetailQuery,
 )
 
 // Interface layer (controllers, middleware, router)
 var interfaceSet = wire.NewSet(
 	controller.NewAuthController,
-	controller.NewUserController,
-	controller.NewTicketController,
 	middleware.NewAuthMiddleware,
 	router.NewRouter,
 )
@@ -142,7 +115,6 @@ var DDDSet = wire.NewSet(
 	infrastructureSet,
 	domainServiceSet,
 	commandHandlerSet,
-	queryHandlerSet,
 	interfaceSet,
 	busSet,
 )
@@ -158,19 +130,6 @@ func provideBus(uow shared.UnitOfWork, log *logger.LoggerZap) *application.Bus {
 		appmiddleware.LoggingMiddleware(log.Logger),
 		appmiddleware.TransactionMiddleware(uow),
 	)
-}
-
-// provideLocalCache creates a local Ristretto cache for ticket items
-func provideLocalCache() *ristretto.Cache[string, any] {
-	cache, err := ristretto.NewCache(&ristretto.Config[string, any]{
-		NumCounters: 1e5,     // 100K counters for 10K items
-		MaxCost:     1 << 26, // 64MB max cache size
-		BufferItems: 64,      // 64 buffer items for write coalescing
-	})
-	if err != nil {
-		panic("failed to create local cache: " + err.Error())
-	}
-	return cache
 }
 
 // InitDDDContainer initializes all DDD components

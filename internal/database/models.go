@@ -6,7 +6,6 @@ package database
 
 import (
 	"database/sql"
-	"time"
 )
 
 // User account base table
@@ -73,34 +72,3 @@ type PreGoAccUserVerify struct {
 	VerifyPurpose   string
 }
 
-// Table for ticket details
-type PreGoTicketItem struct {
-	// Primary key
-	ID int64
-	// Ticket title
-	Name string
-	// Ticket description
-	Description sql.NullString
-	// Initial stock quantity (e.g., 1000 tickets)
-	StockInitial int32
-	// Current available stock (e.g., 900 tickets)
-	StockAvailable int32
-	// Indicates if stock is pre-warmed (warm up cache)
-	IsStockPrepared bool
-	// Original ticket price
-	PriceOriginal int64
-	// Discounted price during flash sale
-	PriceFlash int64
-	// Flash sale start time
-	SaleStartTime time.Time
-	// Flash sale end time
-	SaleEndTime sql.NullTime
-	// Ticket status (e.g., active/inactive)
-	Status int32
-	// ID of associated activity
-	ActivityID int64
-	// Timestamp of the last update
-	UpdatedAt sql.NullTime
-	// Creation timestamp
-	CreatedAt sql.NullTime
-}

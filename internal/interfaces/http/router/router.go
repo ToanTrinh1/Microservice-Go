@@ -8,49 +8,32 @@ import (
 
 // Router sets up all HTTP routes
 type Router struct {
-	engine           *gin.Engine
-	authController   *controller.AuthController
-	userController   *controller.UserController
-	ticketController *controller.TicketController
-	authMiddleware   *middleware.AuthMiddleware
+	engine         *gin.Engine
+	authController *controller.AuthController
+	authMiddleware *middleware.AuthMiddleware
 }
 
 // NewRouter creates a new router
 func NewRouter(
 	engine *gin.Engine,
 	authController *controller.AuthController,
-	userController *controller.UserController,
-	ticketController *controller.TicketController,
 	authMiddleware *middleware.AuthMiddleware,
 ) *Router {
 	return &Router{
-		engine:           engine,
-		authController:   authController,
-		userController:   userController,
-		ticketController: ticketController,
-		authMiddleware:   authMiddleware,
+		engine:         engine,
+		authController: authController,
+		authMiddleware: authMiddleware,
 	}
 }
 
 // Setup configures all routes
 func (r *Router) Setup() {
-	// API v1 group
-	v1 := r.engine.Group("/api/v1")
-	publicV1 := v1.Group("")
-	protectedV1 := v1.Group("")
-	protectedV1.Use(r.authMiddleware.Authenticate())
-
-	// Domain-specific route registrars (split per feature file)
-	r.registerAuthRoutes(publicV1, protectedV1)
-	r.registerUserRoutes(publicV1, protectedV1)
-	r.registerTicketRoutes(publicV1)
-
-	// Cloud-door compatibility group: /api/auth/*
-	compat := r.engine.Group("/api")
-	compatPublic := compat.Group("")
-	compatProtected := compat.Group("")
-	compatProtected.Use(r.authMiddleware.Authenticate())
-	r.registerAuthRoutes(compatPublic, compatProtected)
+	// Auth-only mode: this service only exposes /api/auth/* APIs.
+	api := r.engine.Group("/api")
+	public := api.Group("")
+	protected := api.Group("")
+	protected.Use(r.authMiddleware.Authenticate())
+	r.registerAuthRoutes(public, protected)
 }
 
 // Engine returns the underlying gin engine

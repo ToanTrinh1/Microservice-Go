@@ -13,9 +13,6 @@ type WriteRepository interface {
 	// UpdateLoginTime updates the last login timestamp
 	UpdateLoginTime(ctx context.Context, id UserID) error
 
-	// UpdateProfile updates user profile fields
-	UpdateProfile(ctx context.Context, id UserID, nickname Nickname, avatar Avatar) error
-
 	// UpdatePassword updates user password hash and salt
 	UpdatePassword(ctx context.Context, id UserID, password Password) error
 

@@ -7,7 +7,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gunk2/go-base/internal/domain/auth"
 	"github.com/gunk2/go-base/internal/domain/shared"
-	"github.com/gunk2/go-base/internal/domain/ticket"
 	"github.com/gunk2/go-base/internal/domain/user"
 )
 
@@ -42,14 +41,6 @@ var domainErrorMap = map[error]struct {
 	auth.ErrLicenceExpired:     {http.StatusBadRequest, "LicenceExpired"},
 	auth.ErrLicenceKeyNotFound: {http.StatusBadRequest, "LicenceKeyNotFound"},
 	auth.ErrLicenceIsUsed:      {http.StatusBadRequest, "LicenceIsUsed"},
-
-	// Ticket domain
-	ticket.ErrTicketNotFound:     {http.StatusNotFound, "Ticket not found"},
-	ticket.ErrTicketNotAvailable: {http.StatusBadRequest, "Ticket is not available"},
-	ticket.ErrTicketSoldOut:      {http.StatusBadRequest, "Ticket is sold out"},
-	ticket.ErrInsufficientStock:  {http.StatusBadRequest, "Insufficient stock"},
-	ticket.ErrSaleNotStarted:     {http.StatusBadRequest, "Sale has not started yet"},
-	ticket.ErrSaleEnded:          {http.StatusBadRequest, "Sale has ended"},
 
 	// General
 	shared.ErrInvalidArgument:     {http.StatusBadRequest, "Invalid argument"},

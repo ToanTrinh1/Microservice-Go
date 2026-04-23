@@ -9,9 +9,8 @@ GOOSE_TABLE ?= goose_migrations
 # App name
 APP_NAME ?= server
 
-# Docker compose files
-COMPOSE_DEV_FILE ?= environment/docker-compose-dev.yaml
-COMPOSE ?= docker compose -f $(COMPOSE_DEV_FILE)
+# Docker: dùng compose.yaml ở root (include environment/docker-compose-dev.yaml)
+COMPOSE ?= docker compose
 
 # Goose base command
 GOOSE := GOOSE_DRIVER=$(GOOSE_DRIVER) GOOSE_DBSTRING=$(GOOSE_DBSTRING) \
@@ -28,7 +27,7 @@ docker_up:
 	$(COMPOSE) up -d
 	$(COMPOSE) ps
 
-docker_stop:
+docker_down docker_stop:
 	$(COMPOSE) down
 
 docker_logs:
@@ -39,6 +38,10 @@ docker_ps:
 
 docker_restart:
 	$(COMPOSE) restart
+
+# Chạy Goose trong Docker (sau khi thêm migration mới; stack đã up)
+docker_migrate:
+	$(COMPOSE) run --rm migrate
 
 # =========================
 # Dev
@@ -114,7 +117,7 @@ clean:
 # =========================
 # Phony
 # =========================
-.PHONY: docker_build docker_up docker_stop docker_logs docker_ps docker_restart \
+.PHONY: docker_build docker_up docker_down docker_stop docker_logs docker_ps docker_restart docker_migrate \
         dev dev-run build build-obf \
         goose-up goose-down goose-reset goose-status goose-create \
         swag sqlgen wire test test-coverage generate clean

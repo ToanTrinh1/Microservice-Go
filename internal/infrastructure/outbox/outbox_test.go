@@ -21,12 +21,12 @@ type mockDomainEvent struct {
 	payload       interface{}
 }
 
-func (e *mockDomainEvent) EventID() string        { return e.id }
-func (e *mockDomainEvent) AggregateType() string  { return e.aggregateType }
-func (e *mockDomainEvent) AggregateID() string    { return e.aggregateID }
-func (e *mockDomainEvent) EventType() string      { return e.eventType }
-func (e *mockDomainEvent) OccurredAt() time.Time  { return e.occurredAt }
-func (e *mockDomainEvent) Payload() interface{}   { return e.payload }
+func (e *mockDomainEvent) EventID() string       { return e.id }
+func (e *mockDomainEvent) AggregateType() string { return e.aggregateType }
+func (e *mockDomainEvent) AggregateID() string   { return e.aggregateID }
+func (e *mockDomainEvent) EventType() string     { return e.eventType }
+func (e *mockDomainEvent) OccurredAt() time.Time { return e.occurredAt }
+func (e *mockDomainEvent) Payload() interface{}  { return e.payload }
 
 type MockOutboxRepository struct {
 	mock.Mock
@@ -82,9 +82,9 @@ func (m *MockOutboxPublisher) Publish(ctx context.Context, entry *OutboxEntry) e
 func TestCreateOutboxEntry(t *testing.T) {
 	event := &mockDomainEvent{
 		id:            "event-123",
-		aggregateType: "Ticket",
-		aggregateID:   "ticket-456",
-		eventType:     "ticket.created",
+		aggregateType: "Auth",
+		aggregateID:   "auth-456",
+		eventType:     "auth.created",
 		occurredAt:    time.Now(),
 	}
 
@@ -92,9 +92,9 @@ func TestCreateOutboxEntry(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.NotEmpty(t, entry.ID)
-	assert.Equal(t, "Ticket", entry.AggregateType)
-	assert.Equal(t, "ticket-456", entry.AggregateID)
-	assert.Equal(t, "ticket.created", entry.EventType)
+	assert.Equal(t, "Auth", entry.AggregateType)
+	assert.Equal(t, "auth-456", entry.AggregateID)
+	assert.Equal(t, "auth.created", entry.EventType)
 	assert.Equal(t, OutboxStatusPending, entry.Status)
 	assert.Equal(t, 0, entry.RetryCount)
 	assert.NotNil(t, entry.Payload)
@@ -141,16 +141,16 @@ func TestTransactionalOutbox_SaveEvents(t *testing.T) {
 	events := []interface{}{
 		&mockDomainEvent{
 			id:            "event-1",
-			aggregateType: "Ticket",
-			aggregateID:   "ticket-1",
-			eventType:     "ticket.created",
+			aggregateType: "Auth",
+			aggregateID:   "auth-1",
+			eventType:     "auth.created",
 			occurredAt:    time.Now(),
 		},
 		&mockDomainEvent{
 			id:            "event-2",
-			aggregateType: "Ticket",
-			aggregateID:   "ticket-2",
-			eventType:     "ticket.reserved",
+			aggregateType: "Auth",
+			aggregateID:   "auth-2",
+			eventType:     "auth.refresh_token_issued",
 			occurredAt:    time.Now(),
 		},
 	}
@@ -158,7 +158,11 @@ func TestTransactionalOutbox_SaveEvents(t *testing.T) {
 	mockRepo.On("SaveWithDB", mock.Anything, mock.AnythingOfType("*outbox.OutboxEntry")).Return(nil).Times(2)
 
 	// Convert to shared.DomainEvent interface
-	domainEvents := make([]interface{ AggregateType() string; AggregateID() string; EventType() string }, len(events))
+	domainEvents := make([]interface {
+		AggregateType() string
+		AggregateID() string
+		EventType() string
+	}, len(events))
 	for i, e := range events {
 		domainEvents[i] = e.(*mockDomainEvent)
 	}
@@ -175,13 +179,13 @@ func TestOutboxProcessor_ProcessBatch_Success(t *testing.T) {
 	entries := []*OutboxEntry{
 		{
 			ID:         "entry-1",
-			EventType:  "ticket.created",
+			EventType:  "auth.created",
 			Status:     OutboxStatusPending,
 			RetryCount: 0,
 		},
 		{
 			ID:         "entry-2",
-			EventType:  "ticket.reserved",
+			EventType:  "auth.refresh_token_issued",
 			Status:     OutboxStatusPending,
 			RetryCount: 0,
 		},
@@ -207,7 +211,7 @@ func TestOutboxProcessor_ProcessBatch_WithFailures(t *testing.T) {
 	entries := []*OutboxEntry{
 		{
 			ID:         "entry-1",
-			EventType:  "ticket.created",
+			EventType:  "auth.created",
 			Status:     OutboxStatusPending,
 			RetryCount: 0,
 		},
@@ -231,7 +235,7 @@ func TestOutboxProcessor_ProcessBatch_MaxRetriesExceeded(t *testing.T) {
 	entries := []*OutboxEntry{
 		{
 			ID:         "entry-1",
-			EventType:  "ticket.created",
+			EventType:  "auth.created",
 			Status:     OutboxStatusPending,
 			RetryCount: 3,
 		},

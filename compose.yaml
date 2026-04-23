@@ -1,0 +1,7 @@
+# Chạy từ thư mục gốc repo (không cần -f):
+#   docker compose up -d [--build]
+#   docker compose down
+# Project name và services: environment/docker-compose-dev.yaml
+
+include:
+  - path: environment/docker-compose-dev.yaml

@@ -69,13 +69,13 @@ func (id UserID) Equals(other UserID) bool {
 type UserState int
 
 const (
-	UserStateLocked     UserState = 0
-	UserStateActivated  UserState = 1
+	UserStateLocked       UserState = 0
+	UserStateActivated    UserState = 1
 	UserStateNotActivated UserState = 2
 )
 
-func (s UserState) IsLocked() bool     { return s == UserStateLocked }
-func (s UserState) IsActivated() bool  { return s == UserStateActivated }
+func (s UserState) IsLocked() bool       { return s == UserStateLocked }
+func (s UserState) IsActivated() bool    { return s == UserStateActivated }
 func (s UserState) IsNotActivated() bool { return s == UserStateNotActivated }
 
 func (s UserState) String() string {
@@ -153,8 +153,8 @@ func NewHashedPassword(hash, salt string) Password {
 	return Password{hash: hash, salt: salt}
 }
 
-func (p Password) Hash() string { return p.hash }
-func (p Password) Salt() string { return p.salt }
+func (p Password) Hash() string  { return p.hash }
+func (p Password) Salt() string  { return p.salt }
 func (p Password) IsEmpty() bool { return p.hash == "" }
 
 // Nickname value object
