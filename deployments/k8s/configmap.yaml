@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: go-base-config
+  labels:
+    app: go-base
+data:
+  SERVER_PORT: "8080"
+  GRPC_PORT: "50051"
+  GIN_MODE: "release"
+  LOG_LEVEL: "info"
+  OTEL_ENABLED: "true"
+  OTEL_SERVICE_NAME: "go-base"
+  OTEL_OTLP_ENDPOINT: "jaeger-collector:4317"
+  OTEL_SAMPLING_RATE: "0.1"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: go-base-secrets
+  labels:
+    app: go-base
+type: Opaque
+stringData:
+  POSTGRES_HOST: "postgres-service"
+  POSTGRES_PORT: "5432"
+  POSTGRES_USER: "postgres"
+  POSTGRES_PASSWORD: "changeme"
+  POSTGRES_DB: "go_base"
+  REDIS_ADDR: "redis-service:6379"
+  REDIS_PASSWORD: ""
+  JWT_SECRET_KEY: "your-super-secret-key-change-in-production"
+  KAFKA_BROKERS: "kafka-service:9092"

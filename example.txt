@@ -1,0 +1,219 @@
+package main
+
+import (
+	"fmt"
+	"sync"
+	"time"
+
+	_ "github.com/gunk2/go-base/cmd/swag/docs"
+)
+
+// @title           Swagger go-base API
+// @version         1.0.0
+// @description     This is a sample server celler server.
+// @termsOfService  http://swagger.io/terms/
+
+// @contact.name   API Support
+// @contact.url    http://www.swagger.io/support
+// @contact.email  support@swagger.io
+
+// @license.name  Apache 2.0
+// @license.url   http://www.apache.org/licenses/LICENSE-2.0.html
+
+// @host      localhost:8002
+// @BasePath  /api/v1
+
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
+// @description Type "Bearer" followed by a space and JWT token.
+
+func main() {
+	// r := initilalize.Run()
+	// r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+	// r.Run(":8002")
+
+	var wg sync.WaitGroup
+
+	fmt.Println("Hello, World!")
+	ids := []int{1, 2, 3, 4, 5}
+	for _, id := range ids {
+		wg.Add(1)
+		go getProductionByApi(id, &wg)
+	}
+	wg.Wait()
+	fmt.Println("End")
+
+}
+
+func getProductionByApi(id int, wg *sync.WaitGroup) {
+	defer wg.Done()
+	fmt.Println("Getting production by API with ID:", id)
+	time.Sleep(time.Second * 1)
+}
+
+// chanel
+
+func main() {
+	fmt.Println("Hello, World!")
+	ch := make(chan Course)
+
+	go func() {
+		course := Course{Name: "Golang", Price: 199}
+		ch <- course
+	}()
+
+	c := <-ch
+	fmt.Printf("Course Name: %s, Price: %d\n", c.Name, c.Price)
+}
+
+// @title           Swagger go-base API
+// @version         1.0.0
+// @description     This is a sample server celler server.
+// @termsOfService  http://swagger.io/terms/
+
+// @contact.name   API Support
+// @contact.url    http://www.swagger.io/support
+// @contact.email  support@swagger.io
+
+// @license.name  Apache 2.0
+// @license.url   http://www.apache.org/licenses/LICENSE-2.0.html
+
+// @host      localhost:8002
+// @BasePath  /api/v1
+
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
+// @description Type "Bearer" followed by a space and JWT token.
+
+type Message struct {
+	OrderId string `json:"order_id"`
+	Title   string `json:"title"`
+	Price   int    `json:"price"`
+}
+
+func publisher(ch chan<- Message, orders []Message) {
+	for _, order := range orders {
+		fmt.Println("Publishing order:", order)
+		ch <- order
+		time.Sleep(1 * time.Second)
+	}
+	close(ch)
+}
+
+func subscriber(ch <-chan Message, subscriberID string) {
+	for order := range ch {
+		fmt.Printf("Subscriber %s received order: %+v\n", subscriberID, order)
+		time.Sleep(1 * time.Second)
+	}
+}
+
+func main() {
+	orderChanel := make(chan Message)
+
+	orders := []Message{
+		{OrderId: "1", Title: "Book", Price: 10},
+		{OrderId: "2", Title: "Pen", Price: 2},
+		{OrderId: "3", Title: "Notebook", Price: 5},
+	}
+
+	go publisher(orderChanel, orders)
+	go subscriber(orderChanel, "DINHAT")
+
+	time.Sleep(10 * time.Second)
+}
+
+
+package main
+
+import (
+	"fmt"
+	"time"
+
+	_ "github.com/gunk2/go-base/cmd/swag/docs"
+)
+
+// @title           Swagger go-base API
+// @version         1.0.0
+// @description     This is a sample server celler server.
+// @termsOfService  http://swagger.io/terms/
+
+// @contact.name   API Support
+// @contact.url    http://www.swagger.io/support
+// @contact.email  support@swagger.io
+
+// @license.name  Apache 2.0
+// @license.url   http://www.apache.org/licenses/LICENSE-2.0.html
+
+// @host      localhost:8002
+// @BasePath  /api/v1
+
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
+// @description Type "Bearer" followed by a space and JWT token.
+
+type Message struct {
+	OrderId string `json:"order_id"`
+	Title   string `json:"title"`
+	Price   int    `json:"price"`
+}
+
+func buyTicket(ch chan<- Message, orders []Message) {
+	for _, order := range orders {
+		time.Sleep(500 * time.Millisecond)
+		fmt.Printf("Send Buying ticket: %s\n", order.Title)
+		ch <- order
+	}
+	close(ch)
+}
+
+func cancelTicket(ch chan<- string, cancelOrders []string) {
+	for _, orderId := range cancelOrders {
+		time.Sleep(1000 * time.Millisecond)
+		fmt.Printf("Send Canceling ticket: %s\n", orderId)
+		ch <- orderId
+	}
+	close(ch)
+}
+
+func handleOrder(orderChanel <-chan Message, cancelChanel <-chan string) {
+	for {
+		select {
+		case order, orderOK := <-orderChanel:
+			if !orderOK {
+				orderChanel = nil
+				return
+			}
+			fmt.Printf("Handling Buy order: %s\n", order.OrderId)
+		case cancelOrder, cancelOK := <-cancelChanel:
+			if !cancelOK {
+				cancelChanel = nil
+				return
+			}
+			fmt.Printf("Handling Canceling order: %s\n", cancelOrder)
+		}
+		if orderChanel == nil && cancelChanel == nil {
+			break
+		}
+	}
+}
+
+func main() {
+	buyChanel := make(chan Message)
+	cancelChanel := make(chan string)
+
+	orders := []Message{
+		{OrderId: "Order-01", Title: "Concert A", Price: 100},
+		{OrderId: "Order-02", Title: "Concert B", Price: 150},
+		{OrderId: "Order-03", Title: "Concert C", Price: 200},
+	}
+
+	cancelOrders := []string{"Order-01", "Order-03"}
+
+	go buyTicket(buyChanel, orders)
+	go cancelTicket(cancelChanel, cancelOrders)
+	go handleOrder(buyChanel, cancelChanel)
+	time.Sleep(3 * time.Second)
+}

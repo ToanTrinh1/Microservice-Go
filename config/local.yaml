@@ -1,0 +1,53 @@
+server:
+  port: 8002
+  mode: "dev"
+  log_requests: true
+postgresql:
+  host: postgres
+  port: 5432
+  username: postgres
+  password: 1562002At!
+  dbname: go-base
+  maxIdleConns: 10
+  maxOpenConns: 100
+  connMaxLifeTime: 3600
+redis:
+  mode: single
+  addr: redis:6379
+  password: ""
+  db: 0
+  poolsize: 10
+  sentinel:
+    master_name: mymaster
+    addrs:
+      - 192.168.1.38:26379
+      - 192.168.1.38:26380
+      - 192.168.1.38:26381
+    password: "123456"
+    db: 0
+logger:
+  log_level: debug
+  file_log_name: "./storages/log/dev.001.log"
+  max_size: 500
+  max_backups: 3
+  max_age: 28
+  compress: true
+kafka:
+  brokers:
+    - kafka:9092
+  topic: otp-auth-topic
+jwt:
+  secret_key: "your-super-secret-key-change-in-production-min-32-chars"
+  refresh_secret_key: "your-refresh-secret-key-change-in-production-min-32-chars"
+  access_token_expiry: 15        # minutes
+  refresh_token_expiry: 7        # days
+  issuer: "go-base-api"
+rate_limit:
+  enabled: false
+  default_limit: 100             # 100 requests
+  default_period: "1m"           # per minute
+  auth_limit: 5                  # 5 login attempts
+  auth_period: "1m"              # per minute (prevent brute force)
+  api_limit: 1000                # 1000 requests for authenticated users
+  api_period: "1m"               # per minute
+  trusted_ips: "127.0.0.1"       # skip rate limit for these IPs

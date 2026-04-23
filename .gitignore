@@ -1,0 +1,97 @@
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool
+*.out
+coverage.txt
+coverage.html
+
+# Dependency directories
+vendor/
+
+# Go workspace file
+go.work
+go.work.sum
+
+# Build output
+/bin/
+/dist/
+/build/
+/out/
+
+# Compiled binaries
+/cmd/server/server
+/cmd/cli/cli
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+*.env
+
+# Configuration files with secrets
+/configs/*.local.yaml
+/configs/*.local.yml
+/configs/*.local.json
+/configs/secrets.yaml
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Log files
+*.log
+logs/
+/tmp/
+
+# IDE and Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Debug files
+debug
+__debug_bin
+
+# Air live reload
+tmp/
+.air.toml.local
+
+# Testing
+testdata/
+*.coverprofile
+
+# Documentation generated files
+/docs/swagger.json
+/docs/swagger.yaml
+
+# Third party libraries (if vendored)
+/third_party/vendor/
+
+# OS generated files
+Thumbs.db
+.Spotlight-V100
+.Trashes
+
+# Certificates and keys
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+
+# Local development
+.local/
+*.local

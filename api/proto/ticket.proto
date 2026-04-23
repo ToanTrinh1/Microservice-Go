@@ -1,0 +1,87 @@
+syntax = "proto3";
+
+package ticket.v1;
+
+option go_package = "github.com/gunk2/go-base/api/proto/ticket/v1;ticketv1";
+
+import "google/protobuf/timestamp.proto";
+
+service TicketService {
+  rpc GetTicket(GetTicketRequest) returns (GetTicketResponse);
+  rpc ListTickets(ListTicketsRequest) returns (ListTicketsResponse);
+  rpc CreateTicket(CreateTicketRequest) returns (CreateTicketResponse);
+  rpc ReserveTicket(ReserveTicketRequest) returns (ReserveTicketResponse);
+  rpc ReleaseTicket(ReleaseTicketRequest) returns (ReleaseTicketResponse);
+}
+
+message Ticket {
+  string id = 1;
+  string event_id = 2;
+  string seat_number = 3;
+  TicketStatus status = 4;
+  double price = 5;
+  string currency = 6;
+  string holder_id = 7;
+  google.protobuf.Timestamp reserved_at = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+enum TicketStatus {
+  TICKET_STATUS_UNSPECIFIED = 0;
+  TICKET_STATUS_AVAILABLE = 1;
+  TICKET_STATUS_RESERVED = 2;
+  TICKET_STATUS_SOLD = 3;
+  TICKET_STATUS_CANCELLED = 4;
+}
+
+message GetTicketRequest {
+  string id = 1;
+}
+
+message GetTicketResponse {
+  Ticket ticket = 1;
+}
+
+message ListTicketsRequest {
+  string event_id = 1;
+  TicketStatus status = 2;
+  int32 page_size = 3;
+  string page_token = 4;
+}
+
+message ListTicketsResponse {
+  repeated Ticket tickets = 1;
+  string next_page_token = 2;
+  int32 total_count = 3;
+}
+
+message CreateTicketRequest {
+  string event_id = 1;
+  string seat_number = 2;
+  double price = 3;
+  string currency = 4;
+}
+
+message CreateTicketResponse {
+  Ticket ticket = 1;
+}
+
+message ReserveTicketRequest {
+  string ticket_id = 1;
+  string holder_id = 2;
+  int32 duration_minutes = 3;
+}
+
+message ReserveTicketResponse {
+  Ticket ticket = 1;
+  google.protobuf.Timestamp expires_at = 2;
+}
+
+message ReleaseTicketRequest {
+  string ticket_id = 1;
+}
+
+message ReleaseTicketResponse {
+  Ticket ticket = 1;
+}

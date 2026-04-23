@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # Prometheus self-monitoring
+  - job_name: 'go-base-prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Go application metrics (using Docker container name)
+  - job_name: 'go-base-app'
+    static_configs:
+      - targets: ['go-base:8002']
+    metrics_path: /metrics

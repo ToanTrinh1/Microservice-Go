@@ -1,0 +1,443 @@
+basePath: /api/v1
+definitions:
+  github_com_gunk2_go-base_internal_application_dto.LoginRequest:
+    properties:
+      account:
+        maxLength: 255
+        type: string
+      password:
+        maxLength: 128
+        minLength: 8
+        type: string
+    required:
+    - account
+    - password
+    type: object
+  github_com_gunk2_go-base_internal_application_dto.LoginResponse:
+    properties:
+      accessToken:
+        type: string
+      accessTokenExpiresAt:
+        type: integer
+      refreshToken:
+        type: string
+      refreshTokenExpiresAt:
+        type: integer
+      userAccount:
+        type: string
+      userId:
+        type: integer
+    type: object
+  github_com_gunk2_go-base_internal_application_dto.RegisterRequest:
+    properties:
+      verifyKey:
+        maxLength: 255
+        type: string
+      verifyPurpose:
+        maxLength: 50
+        type: string
+      verifyType:
+        maximum: 2
+        minimum: 1
+        type: integer
+    required:
+    - verifyKey
+    - verifyType
+    type: object
+  github_com_gunk2_go-base_internal_application_dto.SetPasswordRequest:
+    properties:
+      newPassword:
+        type: string
+      token:
+        maxLength: 500
+        type: string
+    required:
+    - newPassword
+    - token
+    type: object
+  github_com_gunk2_go-base_internal_application_dto.SetPasswordResponse:
+    properties:
+      message:
+        type: string
+      userId:
+        type: integer
+    type: object
+  github_com_gunk2_go-base_internal_application_dto.TicketItemResponse:
+    properties:
+      stockAvailable:
+        type: integer
+      stockInitial:
+        type: integer
+      ticketItemId:
+        type: integer
+      ticketItemName:
+        type: string
+    type: object
+  github_com_gunk2_go-base_internal_application_dto.UpdateProfileRequest:
+    properties:
+      avatar:
+        maxLength: 500
+        type: string
+      nickname:
+        maxLength: 50
+        minLength: 2
+        type: string
+    type: object
+  github_com_gunk2_go-base_internal_application_dto.UpdateProfileResponse:
+    properties:
+      message:
+        type: string
+    type: object
+  github_com_gunk2_go-base_internal_application_dto.UserResponse:
+    properties:
+      avatar:
+        type: string
+      nickname:
+        type: string
+      userAccount:
+        type: string
+      userId:
+        type: integer
+    type: object
+  github_com_gunk2_go-base_internal_application_dto.VerifyOTPRequest:
+    properties:
+      verifyCode:
+        type: string
+      verifyKey:
+        maxLength: 255
+        type: string
+    required:
+    - verifyCode
+    - verifyKey
+    type: object
+  github_com_gunk2_go-base_internal_application_dto.VerifyOTPResponse:
+    properties:
+      message:
+        type: string
+      token:
+        type: string
+      userId:
+        type: integer
+    type: object
+  github_com_gunk2_go-base_pkg_response.ResponseData:
+    properties:
+      code:
+        description: Business error code
+        type: integer
+      data:
+        description: Response payload
+      message:
+        description: Human-readable message
+        type: string
+    type: object
+host: localhost:8002
+info:
+  contact:
+    email: support@swagger.io
+    name: API Support
+    url: http://www.swagger.io/support
+  description: This is a sample server celler server.
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+  termsOfService: http://swagger.io/terms/
+  title: Swagger go-base API
+  version: 1.0.0
+paths:
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Authenticate user with email and password
+      parameters:
+      - description: Login request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_gunk2_go-base_internal_application_dto.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_gunk2_go-base_internal_application_dto.LoginResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+      summary: Login user
+      tags:
+      - Auth
+  /auth/logout:
+    post:
+      consumes:
+      - application/json
+      description: Invalidate user session
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+      security:
+      - BearerAuth: []
+      summary: Logout user
+      tags:
+      - Auth
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Register a new user with email verification
+      parameters:
+      - description: Registration request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_gunk2_go-base_internal_application_dto.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+      summary: Register a new user
+      tags:
+      - Auth
+  /auth/set-password:
+    post:
+      consumes:
+      - application/json
+      description: Set a new password after OTP verification
+      parameters:
+      - description: Set password request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_gunk2_go-base_internal_application_dto.SetPasswordRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_gunk2_go-base_internal_application_dto.SetPasswordResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+      summary: Set Password
+      tags:
+      - Auth
+  /auth/verify-otp:
+    post:
+      consumes:
+      - application/json
+      description: Verify the OTP sent to user's email
+      parameters:
+      - description: OTP verification request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_gunk2_go-base_internal_application_dto.VerifyOTPRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_gunk2_go-base_internal_application_dto.VerifyOTPResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+      summary: Verify OTP
+      tags:
+      - Auth
+  /tickets/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Get a ticket item's details by ID
+      parameters:
+      - description: Ticket ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_gunk2_go-base_internal_application_dto.TicketItemResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+      summary: Get ticket by ID
+      tags:
+      - Ticket
+  /user/profile:
+    get:
+      consumes:
+      - application/json
+      description: Get the authenticated user's profile
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_gunk2_go-base_internal_application_dto.UserResponse'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+      security:
+      - BearerAuth: []
+      summary: Get user profile
+      tags:
+      - User
+    put:
+      consumes:
+      - application/json
+      description: Update the authenticated user's profile
+      parameters:
+      - description: Profile update request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_gunk2_go-base_internal_application_dto.UpdateProfileRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_gunk2_go-base_internal_application_dto.UpdateProfileResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+      security:
+      - BearerAuth: []
+      summary: Update user profile
+      tags:
+      - User
+  /users/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Get a user's public profile by ID
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_gunk2_go-base_internal_application_dto.UserResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_gunk2_go-base_pkg_response.ResponseData'
+      summary: Get user by ID
+      tags:
+      - User
+securityDefinitions:
+  BearerAuth:
+    description: Type "Bearer" followed by a space and JWT token.
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
